@@ -18,12 +18,17 @@ static uint64_t lastSaveTimestamp;
 #define CVAR_AUTOSAVE_DEFAULT AUTOSAVE_OFF
 #define CVAR_AUTOSAVE_VALUE CVarGetInteger(CVAR_AUTOSAVE_NAME, CVAR_AUTOSAVE_DEFAULT)
 static constexpr uint64_t THREE_MINUTES_IN_UNIX = 3 * 60000;
+static constexpr uint64_t AUTOSAVE_INTERVAL = THREE_MINUTES_IN_UNIX; // TODO: Make this configurable
 
 typedef enum {
     AUTOSAVE_OFF,
     AUTOSAVE_ON,
 } AutosaveOptions;
 
+/**
+ * @brief Checks if the game can be autosaved savely.
+ * @return True if the game can be autosaved savely, false otherwise.
+ */
 static bool Autosave_CanSave() {
     // Don't save when in title screen or debug file
     // Don't save a file that doesn't exist (e.g. it was deleted on death by user option)
@@ -40,6 +45,11 @@ static bool Autosave_CanSave() {
     return true;
 }
 
+/**
+ * @brief Performs the autosave.
+ *
+ * Saves the game and sends a notification.
+ */
 static void Autosave_PerformSave() {
     Play_PerformSave(gPlayState);
 
@@ -51,10 +61,16 @@ static void Autosave_PerformSave() {
     }
 }
 
+/**
+ * @brief Autosave interval event handler
+ *
+ * Should called every frame.
+ * Saves only if the interval has passed.
+ */
 static void Autosave_IntervalSave() {
     // Check if the interval has passed in minutes.
     uint64_t currentTimestamp = GetUnixTimestamp();
-    if ((currentTimestamp - lastSaveTimestamp) < THREE_MINUTES_IN_UNIX) {
+    if ((currentTimestamp - lastSaveTimestamp) < AUTOSAVE_INTERVAL) {
         return;
     }
 
@@ -70,7 +86,24 @@ static void Autosave_IntervalSave() {
     }
 }
 
+/**
+ * @brief Autosave soft reset event handler
+ *
+ * Should called when the player has soft reset the game.
+ */
 static void Autosave_SoftResetSave() {
+    if (Autosave_CanSave()) {
+        Autosave_PerformSave();
+    }
+}
+/**
+ * @brief Autosave progression event handler
+ *
+ * Should called when the player has made a significant progress in the game.
+ * Like collecting a new major item or completing a major quest, etc.
+ */
+static void Autosave_OnProgressionSave() {
+    // TODO
     if (Autosave_CanSave()) {
         Autosave_PerformSave();
     }
@@ -82,6 +115,8 @@ static void RegisterAutosave() {
               [](uint32_t fileNme) { lastSaveTimestamp = GetUnixTimestamp(); });
     COND_HOOK(GameInteractor::OnGameFrameUpdate, CVAR_AUTOSAVE_VALUE, Autosave_IntervalSave);
     COND_HOOK(GameInteractor::OnExitGame, CVAR_AUTOSAVE_VALUE, [](int32_t fileNum) { Autosave_SoftResetSave(); });
+
+    // TODO: Register `Autosave_OnProgressionSave`
 }
 
 static RegisterShipInitFunc initFunc(RegisterAutosave, { CVAR_AUTOSAVE_NAME });
