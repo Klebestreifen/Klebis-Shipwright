@@ -4,6 +4,7 @@
 #include "soh/Enhancements/AdultMasks.h"
 #include "soh/Enhancements/BunnyHood.h"
 #include "soh/Enhancements/FileSelectEnhancements.h"
+#include "soh/Enhancements/QoL/Autosave.h"
 #include <soh/Enhancements/game-interactor/GameInteractor.h>
 #include <soh/OTRGlobals.h>
 #include <soh/Enhancements/cosmetics/authenticGfxPatches.h>
@@ -205,16 +206,25 @@ void SohMenu::AddMenuEnhancements() {
 
     AddWidget(path, "Saving", WIDGET_SEPARATOR_TEXT);
     AddWidget(path, "Autosave", WIDGET_CVAR_CHECKBOX)
-        .CVar(CVAR_ENHANCEMENT("Autosave"))
+        .CVar(Autosave::ENABLED_CVAR)
         .RaceDisable(false)
         .Options(CheckboxOptions().Tooltip(
-            "Save the game automatically on a 3 minute interval and when soft-resetting the game. The interval "
-            "autosave will wait if the game is paused in any way (dialogue, pause screen up, cutscenes, "
-            "etc.).\n\n"
+            "Save automatically at the configured interval, after major progress, and when soft-resetting the game. "
+            "Interval and progress autosaves wait for dialogue, menus, and cutscenes to end.\n\n"
             "The soft-reset save will *not* trigger in cutscene maps like the Chamber of Sages!"));
+    AddWidget(path, "Autosave Interval: %d min", WIDGET_CVAR_SLIDER_INT)
+        .CVar(Autosave::INTERVAL_CVAR)
+        .PreFunc([](WidgetInfo& info) { info.isHidden = !CVarGetInteger(Autosave::ENABLED_CVAR, 0); })
+        .RaceDisable(false)
+        .Options(IntSliderOptions()
+                     .Min(Autosave::MIN_INTERVAL_MINUTES)
+                     .Max(Autosave::MAX_INTERVAL_MINUTES)
+                     .DefaultValue(Autosave::DEFAULT_INTERVAL_MINUTES)
+                     .Format("%d min")
+                     .Tooltip("Time between automatic saves. A progress autosave restarts the timer."));
     AddWidget(path, "Notification on Autosave", WIDGET_CVAR_CHECKBOX)
         .CVar(CVAR_ENHANCEMENT("AutosaveNotification"))
-        .PreFunc([](WidgetInfo& info) { info.isHidden = !CVarGetInteger(CVAR_ENHANCEMENT("Autosave"), 0); })
+        .PreFunc([](WidgetInfo& info) { info.isHidden = !CVarGetInteger(Autosave::ENABLED_CVAR, 0); })
         .RaceDisable(false)
         .Options(CheckboxOptions().DefaultValue(true).Tooltip("Show a notification when the game is autosaved."));
 

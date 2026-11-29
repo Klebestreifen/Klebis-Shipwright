@@ -1,3 +1,7 @@
+#include "Autosave.h"
+
+#include <algorithm>
+#include <chrono>
 #include <libultraship/bridge/consolevariablebridge.h>
 
 #include "soh/Enhancements/game-interactor/GameInteractor.h"
@@ -12,37 +16,26 @@ extern PlayState* gPlayState;
 #include "variables.h"
 }
 
-static uint64_t lastSaveTimestamp;
-
-#define CVAR_AUTOSAVE_NAME CVAR_ENHANCEMENT("Autosave")
-#define CVAR_AUTOSAVE_DEFAULT AUTOSAVE_OFF
-#define CVAR_AUTOSAVE_VALUE CVarGetInteger(CVAR_AUTOSAVE_NAME, CVAR_AUTOSAVE_DEFAULT)
-static constexpr uint64_t THREE_MINUTES_IN_UNIX = 3 * 60000;
-static constexpr uint64_t AUTOSAVE_INTERVAL = THREE_MINUTES_IN_UNIX; // TODO: Make this configurable
-
-typedef enum {
-    AUTOSAVE_OFF,
-    AUTOSAVE_ON,
-} AutosaveOptions;
+static std::chrono::steady_clock::time_point lastSaveTimestamp;
+static bool progressionSavePending;
+static bool hadBombchus;
 
 /**
- * @brief Checks if the game can be autosaved savely.
- * @return True if the game can be autosaved savely, false otherwise.
+ * @brief Checks whether the game can be autosaved safely, including on soft reset.
  */
 static bool Autosave_CanSave() {
     // Don't save when in title screen or debug file
-    // Don't save a file that doesn't exist (e.g. it was deleted on death by user option)
     // Don't save the first 60 frames to not save the magic meter when it's still in the animation of filling it.
     // Don't save in Chamber of Sages and the Cutscene map because of remember save location and cutscene item gives.
     // Don't save between obtaining Ocarina of Time and Song of Time because the latter would become unobtainable.
-    if (!GameInteractor::IsSaveLoaded(false) || !SaveManager::Instance->SaveFile_Exist(gSaveContext.fileNum) ||
-        gPlayState->gameplayFrames < 60 || gPlayState->sceneNum == SCENE_CHAMBER_OF_THE_SAGES ||
-        gPlayState->sceneNum == SCENE_CUTSCENE_MAP ||
+    if (!GameInteractor::IsSaveLoaded(false) || gPlayState->gameplayFrames < 60 ||
+        gPlayState->sceneNum == SCENE_CHAMBER_OF_THE_SAGES || gPlayState->sceneNum == SCENE_CUTSCENE_MAP ||
         (!CHECK_QUEST_ITEM(QUEST_SONG_TIME) && (INV_CONTENT(ITEM_OCARINA_TIME) == ITEM_OCARINA_TIME))) {
         return false;
     }
 
-    return true;
+    // Don't recreate a deleted save file (e.g. when a permadeath option deletes it).
+    return SaveManager::Instance->SaveFile_Exist(gSaveContext.fileNum);
 }
 
 /**
@@ -62,28 +55,38 @@ static void Autosave_PerformSave() {
 }
 
 /**
- * @brief Autosave interval event handler
+ * @brief Gets the configured autosave interval.
+ *
+ * @return The autosave interval in minutes.
+ */
+static std::chrono::minutes Autosave_GetInterval() {
+    return std::chrono::minutes(std::clamp(CVarGetInteger(Autosave::INTERVAL_CVAR, Autosave::DEFAULT_INTERVAL_MINUTES),
+                                           Autosave::MIN_INTERVAL_MINUTES, Autosave::MAX_INTERVAL_MINUTES));
+}
+
+/**
+ * @brief Autosave frame update event handler
  *
  * Should called every frame.
- * Saves only if the interval has passed.
+ * Saves if the interval has passed or a progression save has been requested.
  */
-static void Autosave_IntervalSave() {
-    // Check if the interval has passed in minutes.
-    uint64_t currentTimestamp = GetUnixTimestamp();
-    if ((currentTimestamp - lastSaveTimestamp) < AUTOSAVE_INTERVAL) {
+static void Autosave_OnGameFrameUpdate() {
+    const auto now = std::chrono::steady_clock::now();
+    if (!progressionSavePending && now - lastSaveTimestamp < Autosave_GetInterval()) {
         return;
     }
 
-    // If save available to create, do it and reset the interval.
-    // Interval gets extra check for being paused to avoid rare issues like bypassing shop
-    // rupees draining after buying an item. Since the interval can just retry until it
-    // passes, it can use more conditions without hampering the player experience.
-    if (Autosave_CanSave() && !GameInteractor::IsGameplayPaused()) {
-        // Reset timestamp, set icon timer to show autosave icon for 5 seconds (100 frames)
-        lastSaveTimestamp = currentTimestamp;
-
-        Autosave_PerformSave();
+    // Wait for cutscenes, transitions, and any shop payment to finish. A pending save can retry next frame.
+    if (GameInteractor::IsGameplayPaused() || gPlayState->csCtx.state != CS_STATE_IDLE ||
+        gSaveContext.cutsceneTrigger != 0 || gPlayState->transitionMode != TRANS_MODE_OFF ||
+        gPlayState->gameOverCtx.state != GAMEOVER_INACTIVE || gSaveContext.rupeeAccumulator < 0 ||
+        !Autosave_CanSave()) {
+        return;
     }
+
+    progressionSavePending = false;
+    lastSaveTimestamp = now;
+    Autosave_PerformSave();
 }
 
 /**
@@ -91,32 +94,102 @@ static void Autosave_IntervalSave() {
  *
  * Should called when the player has soft reset the game.
  */
-static void Autosave_SoftResetSave() {
+static void Autosave_OnSoftResetSave() {
+    progressionSavePending = false;
     if (Autosave_CanSave()) {
         Autosave_PerformSave();
     }
 }
+
 /**
- * @brief Autosave progression event handler
- *
- * Should called when the player has made a significant progress in the game.
- * Like collecting a new major item or completing a major quest, etc.
+ * @brief Dispatches a save request to the autosave system.
  */
-static void Autosave_OnProgressionSave() {
-    // TODO
-    if (Autosave_CanSave()) {
-        Autosave_PerformSave();
+static void Autosave_DispatchSave() {
+    // Item and flag hooks can run before the rest of the reward sequence has finished.
+    if (GameInteractor::IsSaveLoaded(false)) {
+        progressionSavePending = true;
     }
 }
 
-static void RegisterAutosave() {
-    lastSaveTimestamp = GetUnixTimestamp();
-    COND_HOOK(GameInteractor::OnLoadGame, CVAR_AUTOSAVE_VALUE,
-              [](uint32_t fileNme) { lastSaveTimestamp = GetUnixTimestamp(); });
-    COND_HOOK(GameInteractor::OnGameFrameUpdate, CVAR_AUTOSAVE_VALUE, Autosave_IntervalSave);
-    COND_HOOK(GameInteractor::OnExitGame, CVAR_AUTOSAVE_VALUE, [](int32_t fileNum) { Autosave_SoftResetSave(); });
+/**
+ * @brief Autosave item receive event handler
+ *
+ * Should called when the player receives an item.
+ * Checks if the item is a major item and dispatches a save request if it is.
+ */
+static void Autosave_OnItemReceive(GetItemEntry itemEntry) {
+    if (!GameInteractor::IsSaveLoaded(false)) {
+        return;
+    }
 
-    // TODO: Register `Autosave_OnProgressionSave`
+    const bool hasBombchus = INV_CONTENT(ITEM_BOMBCHU) == ITEM_BOMBCHU;
+    const bool unlockedBombchus = hasBombchus && !hadBombchus;
+    hadBombchus = hasBombchus;
+
+    // The vanilla item table marks these as major, even when they're just refills.
+    if (itemEntry.modIndex == MOD_NONE) {
+        switch (itemEntry.itemId) {
+            case ITEM_BOMBCHU:
+            case ITEM_BOMBCHUS_5:
+            case ITEM_BOMBCHUS_20:
+                if (unlockedBombchus) {
+                    Autosave_DispatchSave();
+                }
+                return;
+            case ITEM_BEAN:
+                if (BEANS_BOUGHT == 1) {
+                    Autosave_DispatchSave();
+                }
+                return;
+        }
+    }
+
+    // Songs and dungeon rewards are already marked as major in the item table.
+    if (itemEntry.getItemCategory == ITEM_CATEGORY_MAJOR || itemEntry.getItemCategory == ITEM_CATEGORY_BOSS_KEY) {
+        Autosave_DispatchSave();
+    }
 }
 
-static RegisterShipInitFunc initFunc(RegisterAutosave, { CVAR_AUTOSAVE_NAME });
+/**
+ * @brief Autosave flag set event handler
+ *
+ * Should called when the player clears an major event.
+ * Checks if is a major flag and dispatches a save request if it is.
+ */
+static void Autosave_OnFlagSet(int16_t flagType, int16_t flag) {
+    if (flagType != FLAG_EVENT_CHECK_INF) {
+        return;
+    }
+
+    switch (flag) {
+        case EVENTCHKINF_OPENED_THE_DOOR_OF_TIME:
+        case EVENTCHKINF_PULLED_MASTER_SWORD_FROM_PEDESTAL:
+        case EVENTCHKINF_RAINBOW_BRIDGE_BUILT:
+            Autosave_DispatchSave();
+            break;
+    }
+}
+
+/**
+ * @brief Resets the autosave sub-systems runtime state
+ */
+static void Autosave_Reset() {
+    lastSaveTimestamp = std::chrono::steady_clock::now();
+    progressionSavePending = false;
+    hadBombchus = INV_CONTENT(ITEM_BOMBCHU) == ITEM_BOMBCHU;
+}
+
+/**
+ * @brief Initializes the autosave sub-system
+ */
+static void RegisterAutosave() {
+    Autosave_Reset();
+    const bool enabled = CVarGetInteger(Autosave::ENABLED_CVAR, 0) != 0;
+    COND_HOOK(OnLoadGame, enabled, [](int32_t) { Autosave_Reset(); });
+    COND_HOOK(OnGameFrameUpdate, enabled, Autosave_OnGameFrameUpdate);
+    COND_HOOK(OnExitGame, enabled, [](int32_t) { Autosave_OnSoftResetSave(); });
+    COND_HOOK(OnItemReceive, enabled, Autosave_OnItemReceive);
+    COND_HOOK(OnFlagSet, enabled, Autosave_OnFlagSet);
+}
+
+static RegisterShipInitFunc initFunc(RegisterAutosave, { Autosave::ENABLED_CVAR });
