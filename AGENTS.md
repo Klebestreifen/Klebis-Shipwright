@@ -12,6 +12,8 @@ KShip: a personal hard fork of Ship of Harkinian (OoT PC port, C/C++20, CMake + 
 - Never push; the user pushes manually.
 - Commits are allowed and must end with a `Co-authored-by: <agent or model name> <email>` trailer identifying the agent.
 - `libultraship/` and `torch/` are submodules (`git submodule update --init`). Do not edit them.
+  - `libultraship` (LUS) is the engine layer: libultra reimplementation, Fast3D renderer, resource loading, audio, input, CVars and the ImGui framework `soh/soh/SohGui` builds on.
+  - `torch` converts ROM data into the resources LUS loads from the `.o2r` archives.
 
 ## Build (in the devcontainer)
 - Build in the devcontainer, not on the host. Check for a running one first:
@@ -37,12 +39,14 @@ There is no test suite. Verify with a build plus the three checks CI runs:
 - Format with clang-format 14 only; other versions produce diffs that fail CI.
   - Devcontainer: `./run-clang-format.sh`, or `clang-format-14 -i <file>` for one file.
   - Host (has only a newer `clang-format`): `CLANG_FORMAT="uvx clang-format@14" ./run-clang-format.sh`.
-- `./scripts/check-whitespace.sh` (`--fix` strips trailing whitespace; tabs are fixed by hand).
+- `./scripts/check-whitespace.sh` (`--fix` strips trailing whitespace; tabs are fixed by hand). It only sees tracked files, so `git add` new files first.
 - `./scripts/lint-json.sh` (`--fix` reformats) for JSON in `soh/assets/custom`: 4-space indent, no comments. Run it on the host: the devcontainer's jq 1.6 rewrites floats like `5.0` to `5`, so it reports false failures there and `--fix` would damage the files.
 - Ignore `soh/format.sh`; it is a stale decomp leftover.
 
+Behaviour is only verified by playing. After a change, offer the user a manual test plan: the feature itself, edge cases, vanilla behaviour with the CVar off, other features on the same hook, randomizer and Boss Rush, saves.
+
 ## Code layout
-- `soh/src`, `soh/include`: the OoT decompilation (C). Keep it identical to zeldaret/oot; the only permitted change is adding `GameInteractor_Should(VB_...)` calls. Headers here are not clang-formatted.
+- `soh/src`, `soh/include`: the OoT decompilation (C). Keep it identical to zeldaret/oot; the only permitted change is adding `GameInteractor_Should(VB_...)` calls. The existing `CVarGet*`, `IS_RANDO` and `IS_BOSS_RUSH` checks there are legacy, not a pattern to copy. Headers here are not clang-formatted.
 - `soh/soh`: port code (C++). New code goes here.
 - `soh/assets`: checked-in generated headers, `custom/` (goes into `soh.o2r`), `yml/` (torch extraction config). Never format it.
 
@@ -50,6 +54,10 @@ There is no test suite. Verify with a build plus the three checks CI runs:
 - One file per feature in `soh/soh/Enhancements/<Category>/<Name>.cpp`; see `QoL/Autosave.cpp`.
 - Hook behaviour with `COND_HOOK` / `COND_VB_SHOULD` gated on a CVar, instead of patching `soh/src`. Hooks: `game-interactor/GameInteractor_HookTable.h`; VB ids: `game-interactor/vanilla-behavior/GIVanillaBehavior.h`.
 - End the file with `static RegisterShipInitFunc initFunc(RegisterFn, { cvarName });` so it re-runs when the CVar changes.
+- `COND_HOOK`, `COND_ID_HOOK` and `COND_VB_SHOULD` unregister their previous hook on every re-run; `REGISTER_VB_SHOULD` does not, so do not use it in a re-runnable function.
+- Prefer a VB over a hook that runs every frame.
+- Hooks run in no guaranteed order. Behaviour that could conflict on the same VB belongs in one handler, as in `randomizer/hook_handlers.cpp`.
+- Adding a VB: one per vanilla behaviour, named after what the game does at that point, never after the override (`VB_SKIP_X`, `VB_ALLOW_Y`). Insert it alphabetically in `GIVanillaBehavior.h` with the usual `result`/`args` comment.
 - Name CVars through the macros in `soh/soh/cvar_prefixes.h` (`CVAR_ENHANCEMENT("Name")`).
 - Menu entries are `AddWidget(...)` calls in `soh/soh/SohGui/SohMenu*.cpp`.
 - If a change alters the randomizer save layout (enum-indexed arrays), add a step to `kSteps` in `soh/soh/SaveMigration.cpp`; see `SaveMigration.h`.
