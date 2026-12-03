@@ -14,6 +14,24 @@
     Theo3 | Developer - General Programmer
 	Random06457 | Developer - Linux Build
 
+## Archipelago Support
+
+The Archipelago client in this fork is a port of the Ship of Harkinian Archipelago client by the HarbourMasters
+Archipelago team (https://github.com/HarbourMasters/Archipelago-SoH, client source:
+https://github.com/jeromkiller/Shipwright_archipellago, branch Harkipellago). It is used with their `oot_soh` apworld.
+
+    aMannus | Project Lead - Client and APWorld
+    Jerm (jeromkiller) | Project Lead - Client and APWorld
+
+    In no particular order, thanks to everyone else who contributed code to the client or apworld, or assets like
+    custom models and images:
+
+    ScipioWright, Fanta-Tanked, Sam, DaComputerNerd717, A-Green-Spoon, StuBob, Tzuf23, mattman107, Varuuna, Lorithan,
+    BootsinSoots, briaguya, Sirius902, ThatHypedPerson, Prelle, Eijebong, OnlySpaghettiCode
+
+    black-sliver | apclientpp and wswrap, the C++ Archipelago client libraries
+    Archipelago | The Archipelago multiworld randomizer, https://archipelago.gg
+
 ## Special Thanks
 
     Decomp & ZAPD | Made this project even possible in the first place!

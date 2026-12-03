@@ -46,7 +46,7 @@ There is no test suite. Verify with a build plus the three checks CI runs:
 Behaviour is only verified by playing. After a change, offer the user a manual test plan: the feature itself, edge cases, vanilla behaviour with the CVar off, other features on the same hook, randomizer and Boss Rush, saves.
 
 ## Code layout
-- `soh/src`, `soh/include`: the OoT decompilation (C). Keep it identical to zeldaret/oot; the only permitted change is adding `GameInteractor_Should(VB_...)` calls. The existing `CVarGet*`, `IS_RANDO` and `IS_BOSS_RUSH` checks there are legacy, not a pattern to copy. Headers here are not clang-formatted.
+- `soh/src`, `soh/include`: the OoT decompilation (C). Keep it as close to zeldaret/oot as possible. The preferred change is adding `GameInteractor_Should(VB_...)` calls. Other edits (new menu states, struct fields, call sites for new hooks) are allowed only when a VB or hook in port code cannot do the job, must be as small as possible, and need the user's agreement first. Put the logic in `soh/soh` and keep only the dispatch in the C file, as the speedrun and Archipelago file select menus do. The existing `CVarGet*`, `IS_RANDO` and `IS_BOSS_RUSH` checks there are legacy, not a pattern to copy. Headers here are not clang-formatted.
 - `soh/soh`: port code (C++). New code goes here.
 - `soh/assets`: checked-in generated headers, `custom/` (goes into `soh.o2r`), `yml/` (torch extraction config). Never format it.
 
