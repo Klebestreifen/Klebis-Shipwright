@@ -528,6 +528,14 @@ void ArchipelagoClient::GameLoaded() {
         return;
     }
 
+    // This hook can run twice for one load. Don't restart a connection to this save's slot that is still being set up.
+    if (apClient->get_state() != APClient::State::SLOT_CONNECTED && !disconnecting &&
+        uri == gSaveContext.ship.quest.data.archipelago.archiUri &&
+        std::string(CVarGetString(CVAR_REMOTE_ARCHIPELAGO("SlotName"), "")) ==
+            gSaveContext.ship.quest.data.archipelago.slotName) {
+        return;
+    }
+
     if (!isRightSaveLoaded()) {
         ArchipelagoConsole_SendMessage("Disconnecting from previous slot and connecting to this one...");
         CVarSetString(CVAR_REMOTE_ARCHIPELAGO("ServerAddress"), gSaveContext.ship.quest.data.archipelago.archiUri);
