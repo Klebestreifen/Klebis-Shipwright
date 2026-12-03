@@ -4,6 +4,7 @@
 #include "soh/Enhancements/game-interactor/GameInteractor.h"
 #include "SeedContext.h"
 #include "rng.h"
+#include "soh/Network/Archipelago/Archipelago.h"
 
 namespace Rando {
 ItemLocation::ItemLocation() : rc(RC_UNKNOWN_CHECK) {
@@ -40,6 +41,10 @@ const Text& ItemLocation::GetPlacedItemName() const {
 }
 
 HintText ItemLocation::GetPlacedItemHintText() const {
+    if (placedItem == RG_ARCHIPELAGO_ITEM_PROGRESSION || placedItem == RG_ARCHIPELAGO_ITEM_USEFUL ||
+        placedItem == RG_ARCHIPELAGO_ITEM_JUNK) {
+        return HintText(CustomMessage(ArchipelagoClient::GetInstance().GetApItemHint(rc, placedItem)));
+    }
     if (placedItem == RG_ICE_TRAP) {
         // item hints read as sentences, so the fake name needs its article like a real item's hint has
         ItemOverride& itemOverride = Context::GetInstance()->overrides[rc];
@@ -158,6 +163,8 @@ bool ItemLocation::HasObtained() const {
 }
 
 void ItemLocation::SetCheckStatus(RandomizerCheckStatus status_) {
+    if (rc == RC_ARCHIPELAGO_RECEIVED_ITEM) // never count the AP receive trigger as 'collected'
+        return;
     status = status_;
     GameInteractor::Instance->ExecuteHooks<GameInteractor::OnRandoSetCheckStatus>(rc, status);
 }

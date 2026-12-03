@@ -285,11 +285,60 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Windows")
     endif()
     set_target_properties(${PROJECT_NAME} PROPERTIES MSVC_RUNTIME_LIBRARY ${MSVC_RUNTIME_LIBRARY_STR})
 endif()
+
+include(FetchContent)
+
+################################################################################
+# apclientpp + dependencies
+################################################################################
+add_compile_definitions(ASIO_STANDALONE)
+
+FetchContent_Declare(
+    valijson
+    GIT_REPOSITORY https://github.com/tristanpenman/valijson.git
+    GIT_TAG v1.0.6
+)
+FetchContent_MakeAvailable(valijson)
+target_include_directories(${PROJECT_NAME} PRIVATE ${valijson_SOURCE_DIR}/include)
+
+FetchContent_Declare(
+        asio
+        GIT_REPOSITORY https://github.com/chriskohlhoff/asio.git
+        GIT_TAG asio-1-30-2
+)
+FetchContent_MakeAvailable(asio)
+target_include_directories(${PROJECT_NAME} PRIVATE ${asio_SOURCE_DIR}/asio/include)
+
+# websocketpp has been temporarily removed from vcpkg, see
+# https://github.com/microsoft/vcpkg/pull/42678#issuecomment-2914451436
+FetchContent_Declare(
+    websocketpp
+    GIT_REPOSITORY https://github.com/zaphoyd/websocketpp.git
+    GIT_TAG bce258674b2d544f981da4bf149244a76e8126c9
+)
+FetchContent_Populate(websocketpp)
+target_include_directories(${PROJECT_NAME} PRIVATE ${websocketpp_SOURCE_DIR})
+
+FetchContent_Declare(
+        wswrap
+        GIT_REPOSITORY https://github.com/black-sliver/wswrap.git
+        GIT_TAG d0505e0ec53a26743f11051949a0dc66bcf44951
+)
+FetchContent_MakeAvailable(wswrap)
+target_include_directories(${PROJECT_NAME} PRIVATE ${wswrap_SOURCE_DIR}/include)
+
+FetchContent_Declare(
+        apclientpp
+        GIT_REPOSITORY https://github.com/black-sliver/apclientpp.git
+        GIT_TAG 7f33a3849887983378258c2fe8fc3887f687c430
+)
+SET(APCLIENTPP_BUILD_TESTING OFF CACHE BOOL "Don't build apclientpp's tests")
+FetchContent_MakeAvailable(apclientpp)
+target_include_directories(${PROJECT_NAME} PRIVATE ${apclientpp_SOURCE_DIR})
+
 ################################################################################
 # Find/download Dr Libs (For custom audio)
 ################################################################################
-include(FetchContent)
-
 FetchContent_Declare(
         dr_libs
         GIT_REPOSITORY https://github.com/mackron/dr_libs.git
@@ -307,6 +356,32 @@ if(NOT SDL2_net_FOUND)
 else()
     set(SDL2-NET-INCLUDE ${SDL_NET_INCLUDE_DIRS})
 endif()
+
+set(OPENSSL_USE_STATIC_LIBS ON)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    file(STRINGS /etc/os-release distro REGEX "^NAME=")
+    string(REGEX REPLACE "NAME=\"(.*)\"" "\\1" distro "${distro}")
+
+    if(${distro} MATCHES "Fedora Linux")
+        set(OPENSSL_USE_STATIC_LIBS OFF)
+    endif()
+endif()
+
+find_package(OpenSSL REQUIRED)
+
+FetchContent_Declare(
+    sslCertStore
+    URL https://curl.se/ca/cacert.pem
+    DOWNLOAD_DIR ${CMAKE_CURRENT_BINARY_DIR}/networking
+    DOWNLOAD_NO_EXTRACT TRUE
+)
+
+FetchContent_MakeAvailable(
+    sslCertStore
+)
+
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/networking/cacert.pem DESTINATION ./networking COMPONENT ship)
 
 if (ESPEAK)
     add_compile_definitions(ESPEAK=1)
@@ -409,6 +484,7 @@ endif()
 # Compile and link options
 ################################################################################
 if(MSVC)
+    target_compile_options(${PROJECT_NAME} PUBLIC "/Zc:__cplusplus")
     if(SOH_WINDOWS_64BIT)
         target_compile_options(${PROJECT_NAME} PRIVATE
             $<$<CONFIG:Debug>:
@@ -638,6 +714,8 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Windows")
             "SDL2::SDL2;"
             "SDL2::SDL2main;"
             "SDL2_net::SDL2_net-static"
+            "OpenSSL::SSL"
+            "OpenSSL::Crypto"
             "glfw;"
             "winmm;"
             "imm32;"
@@ -706,6 +784,8 @@ else()
         "Opus::opus"
         "Opusfile::Opusfile"
         "SDL2_net::SDL2_net"
+        "OpenSSL::SSL"
+        "OpenSSL::Crypto"
         ${CMAKE_DL_LIBS}
         Threads::Threads
     )

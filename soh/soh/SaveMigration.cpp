@@ -133,12 +133,13 @@ std::vector<size_t> Concat(std::vector<size_t> a, const std::vector<size_t>& b) 
 // ---------------------------------------------------------------------------------------------------------------
 
 // Enum sizes this step was written against. If any of these change, the inserted-index lists below need to be
-// revisited and a follow-up step is required for saves written by the current build.
+// revisited and a follow-up step is required for saves written by the current build. Entries appended at the end
+// of an enum (RC_ARCHIPELAGO_RECEIVED_ITEM, RHT_ARCHIPELAGO_*) shift nothing and only bump the sizes.
 static_assert(RSK_MAX == 311, "RandomizerSettingKey changed, add a new save migration step");
-static_assert(RC_MAX == 3484, "RandomizerCheck changed, add a new save migration step");
+static_assert(RC_MAX == 3485, "RandomizerCheck changed, add a new save migration step");
 static_assert(RAND_INF_MAX == 3021, "RandomizerInf changed, add a new save migration step");
 static_assert(RT_MAX == 275, "RandomizerTrick changed, add a new save migration step");
-static_assert(RHT_MAX == 1672, "RandomizerHintTextKey changed, add a new save migration step");
+static_assert(RHT_MAX == 1676, "RandomizerHintTextKey changed, add a new save migration step");
 
 const IndexRemap kDeweySettingsRemap = {
     { RSK_SHUFFLE_FISHERMANS_HAT, RSK_SHUFFLE_FIRE_GORONS, RSK_NAYRUS_LOVE_USES },

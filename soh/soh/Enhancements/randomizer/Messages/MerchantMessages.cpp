@@ -42,6 +42,9 @@ void BuildMerchantMessage(CustomMessage& msg, RandomizerCheck rc, bool mysteriou
             itemName = CustomMessage("a ", "einen ", "un ") + itemName;
         }
         color = "%g";
+    } else if (rgid == RG_ARCHIPELAGO_ITEM_PROGRESSION || rgid == RG_ARCHIPELAGO_ITEM_USEFUL ||
+               rgid == RG_ARCHIPELAGO_ITEM_JUNK) {
+        itemName = CustomMessage(ArchipelagoClient::GetInstance().GetApItemHint(rc, rgid));
     } else if (inShop) {
         itemName = CustomMessage(rgid == RG_ICE_TRAP ? RAND_GET_OVERRIDE(rc).GetTrickName()
                                                      : Rando::StaticData::RetrieveItem(rgid).GetName());

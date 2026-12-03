@@ -4,6 +4,7 @@
 #include "item_override.h"
 #include "hint.h"
 #include "item_location.h"
+#include "soh/Network/Archipelago/Archipelago.h"
 
 #include <memory>
 #include <array>
@@ -62,6 +63,7 @@ class Context {
     void HintReset();
     void CreateItemOverrides();
     bool IsSeedGenerated() const;
+    bool IsArchipelagoSeed() const;
     void SetSeedGenerated(bool seedGenerated = true);
     bool IsSpoilerLoaded() const;
     void SetSpoilerLoaded(bool spoilerLoaded = true);
@@ -119,6 +121,8 @@ class Context {
 
     GetItemEntry GetFinalGIEntry(RandomizerCheck rc, bool checkObtainability = true, GetItemID ogItemId = GI_NONE,
                                  bool spoilAreas = false);
+    void AddReceivedArchipelagoItem(const RandomizerGet item);
+    GetItemEntry GetArchipelagoGIEntry();
     void ParseSpoiler(const char* spoilerFileName);
     void ParseHashIconIndexesJson(const nlohmann::json& spoilerFileJson);
     void ParseItemLocationsJson(const nlohmann::json& spoilerFileJson);
@@ -135,6 +139,13 @@ class Context {
     bool allLocationsReachable = false;
     RandomizerArea GetAreaFromString(std::string str);
     int CountEmptyLocations(bool countShops);
+
+    void ParseArchipelago();
+    void ParseArchipelagoOptions();
+    void ParseArchipelagoTricks();
+    void ParseArchipelagoExcludedLocations();
+    void ParseArchipelagoItemsLocations(const std::vector<ArchipelagoClient::ApItem>& slot_data);
+    void ParseArchipelagoHints();
 
     /**
      * @brief Get the hash for the current seed.
@@ -195,9 +206,11 @@ class Context {
     std::shared_ptr<Trials> mTrials;
     std::shared_ptr<Kaleido> mKaleido;
     bool mSeedGenerated = false;
+    bool mArchipelagoSeed = false;
     bool mSpoilerLoaded = false;
     std::string mHash;
     std::string mSeedString;
     uint32_t mFinalSeed = 0;
+    std::queue<RandomizerGet> mAPreceiveQueue = {};
 };
 } // namespace Rando
