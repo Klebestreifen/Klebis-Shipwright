@@ -458,6 +458,8 @@ soh/properties.h
 
 # Tools
 .clangd
+!/.clangd
+!soh/assets/.clangd
 /clang-format
 /clang-format.exe
 *.o2r

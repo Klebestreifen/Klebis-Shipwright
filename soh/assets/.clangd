@@ -1,0 +1,9 @@
+# Asset headers are not translation units. clangd would copy the nearest
+# compile command, which belongs to the packer and torch tools under tools/
+# and does not include the game headers. compile_flags.txt is a command whose
+# working directory is that folder, so its -I paths stay relative to the tree.
+If:
+  PathMatch: .*\.h$
+  PathExclude: tools/.*
+CompileFlags:
+  CompilationDatabase: clangd

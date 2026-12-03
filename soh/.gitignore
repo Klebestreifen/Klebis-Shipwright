@@ -274,6 +274,8 @@ _pkginfo.txt
 *.[Cc]ache
 # but keep track of directories ending in .cache
 !*.[Cc]ache/
+# clangd's background index for the asset-header compile flags
+assets/clangd/.cache/
 
 # Others
 ClientBin/
