@@ -425,6 +425,7 @@ typedef enum {
     /* 03 */ QUEST_BOSSRUSH,
     /* 04 */ QUEST_SPEEDRUN,
     /* 05 */ QUEST_SPEEDRUN_MASTER,
+    /* 06 */ QUEST_ARCHIPELAGO,
 } Quest;
 
 #define IS_VANILLA (gSaveContext.ship.quest.id == QUEST_NORMAL || gSaveContext.ship.quest.id == QUEST_SPEEDRUN)

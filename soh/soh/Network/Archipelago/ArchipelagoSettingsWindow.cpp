@@ -5,8 +5,6 @@
 #include "soh/SohGui/SohGui.hpp"
 #include "soh/Network/Archipelago/ArchipelagoConsoleWindow.h"
 #include "soh/SaveManager.h"
-#include "soh/OTRGlobals.h"
-#include "soh/Enhancements/randomizer/SeedContext.h"
 
 void ArchipelagoSettingsWindow::DrawElement() {
     ArchipelagoClient& apClient = ArchipelagoClient::GetInstance();
@@ -70,33 +68,6 @@ void ArchipelagoSettingsWindow::DrawElement() {
             break;
     }
     ImGui::PopStyleColor();
-
-    ImGui::SeparatorText("New save");
-    if (!apClient.IsConnected()) {
-        ImGui::TextWrapped("Connect to your slot to create a new Archipelago save.");
-    } else {
-        const int connectionStatus = CVarGetInteger(CVAR_REMOTE_ARCHIPELAGO("ConnectionStatus"), 0);
-        if (connectionStatus < 5) {
-            if (connectionStatus == 4) {
-                ImGui::Text("Fetching slot data (%zu/%zu)...", apClient.GetFetchingGroupCurrent(),
-                            apClient.GetFetchingGroupMax());
-            } else if (UIWidgets::Button("Fetch slot data",
-                                         UIWidgets::ButtonOptions().Color(THEME_COLOR).Size(ImVec2(0.0, 0.0)))) {
-                apClient.RequestInitData();
-            }
-        } else if (UIWidgets::Button("Prepare new save",
-                                     UIWidgets::ButtonOptions().Color(THEME_COLOR).Size(ImVec2(0.0, 0.0)))) {
-            SetArchipelagoParsing(true);
-            OTRGlobals::Instance->gRandoContext->ParseArchipelago();
-            SetArchipelagoParsing(false);
-        }
-    }
-    if (OTRGlobals::Instance->gRandoContext->IsArchipelagoSeed()) {
-        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.5f, 1.0f, 0.5f, 1.0f));
-        ImGui::TextWrapped("Archipelago seed ready. Start a new file in the Randomizer quest from the file select "
-                           "screen to create the save.");
-        ImGui::PopStyleColor();
-    }
 
     ImGui::SeparatorText("Additional Options");
     if (UIWidgets::CVarCheckbox(

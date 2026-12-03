@@ -8,7 +8,6 @@
 #include "soh/Enhancements/randomizer/logic.h"
 #include "soh/Enhancements/randomizer/randomizer.h"
 #include "soh/Enhancements/randomizer/randomizerEnumStrings.h"
-#include "soh/Network/Archipelago/Archipelago.h"
 
 extern "C" {
 #include "variables.h"
@@ -447,10 +446,6 @@ void SetStartingItems() {
 extern "C" void Randomizer_InitSaveFile() {
     auto ctx = Rando::Context::GetInstance();
     ctx->GetLogic()->SetSaveContext(&gSaveContext);
-
-    if (ctx->IsArchipelagoSeed()) {
-        Archipelago_InitSaveFile();
-    }
 
     // Starts pending ice traps out at 0 before potentially incrementing them down the line.
     gSaveContext.ship.pendingIceTrapCount = 0;

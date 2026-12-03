@@ -4,6 +4,7 @@
 #include "soh/SohGui/SohGui.hpp"
 #include "soh/OTRGlobals.h"
 #include "ArchipelagoTypes.h"
+#include <spdlog/spdlog.h>
 
 std::vector<std::vector<AP_Text::ColoredTextNode>> Items;
 bool autoScroll = true;
@@ -17,6 +18,7 @@ void ArchipelagoConsole_SendMessage(const char* fmt, ...) {
     vsnprintf(buf, IM_ARRAYSIZE(buf), fmt, args);
     buf[IM_ARRAYSIZE(buf) - 1] = 0;
     va_end(args);
+    SPDLOG_INFO("[Archipelago] {}", buf);
     AP_Text::ColoredTextNode node;
     node.text = std::string(buf);
     node.color = AP_Text::TextColor::COLOR_WHITE;

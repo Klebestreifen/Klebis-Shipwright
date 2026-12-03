@@ -361,17 +361,12 @@ void Context::CreateItemOverrides() {
     SPDLOG_DEBUG("Overrides Created: {}", std::to_string(overrides.size()));
 }
 
-bool Context::IsArchipelagoSeed() const {
-    return mArchipelagoSeed;
-}
-
 bool Context::IsSeedGenerated() const {
     return mSeedGenerated;
 }
 
 void Context::SetSeedGenerated(const bool seedGenerated) {
     mSeedGenerated = seedGenerated;
-    mArchipelagoSeed = false;
 }
 
 bool Context::IsSpoilerLoaded() const {
@@ -380,7 +375,6 @@ bool Context::IsSpoilerLoaded() const {
 
 void Context::SetSpoilerLoaded(const bool spoilerLoaded) {
     mSpoilerLoaded = spoilerLoaded;
-    mArchipelagoSeed = false;
 }
 
 void Context::AddReceivedArchipelagoItem(const RandomizerGet item) {
@@ -450,7 +444,6 @@ void Context::ParseSpoiler(const char* spoilerFileName) {
     }
     mSeedGenerated = false;
     mSpoilerLoaded = false;
-    mArchipelagoSeed = false;
     try {
         nlohmann::json spoilerFileJson;
         spoilerFileStream >> spoilerFileJson;
@@ -485,8 +478,6 @@ void Context::ParseArchipelago() {
     ParseArchipelagoTricks();
     ParseArchipelagoExcludedLocations();
     ParseArchipelagoHints();
-    mSeedGenerated = true;
-    mArchipelagoSeed = true;
 }
 
 void Context::ParseHashIconIndexesJson(const nlohmann::json& spoilerFileJson) {

@@ -794,6 +794,7 @@ void SaveManager::StartupCheckAndInitMeta(int fileNum) {
 
         fileMetaInfo[fileNum].archiSave = isArchi;
         if (isArchi) {
+            fileMetaInfo[fileNum].quest = QUEST_ARCHIPELAGO;
             nlohmann::json& archiBlock = sections["archipelagoData"]["data"];
             SohUtils::CopyStringToCharArray(fileMetaInfo[fileNum].archiRoomSeed, archiBlock["roomHash"],
                                             ARRAY_COUNT(fileMetaInfo[fileNum].archiRoomSeed));
@@ -858,7 +859,7 @@ void SaveManager::InitMeta(int fileNum) {
         fileMetaInfo[fileNum].seedHash[i] = randoContext->hashIconIndexes[i];
     }
 
-    fileMetaInfo[fileNum].quest = gSaveContext.ship.quest.id;
+    fileMetaInfo[fileNum].quest = IS_ARCHIPELAGO ? QUEST_ARCHIPELAGO : gSaveContext.ship.quest.id;
     fileMetaInfo[fileNum].archiSave = IS_ARCHIPELAGO;
     // If the file is marked as a Master Quest file or if we're randomized and have at least one master quest dungeon,
     // we need the mq otr.

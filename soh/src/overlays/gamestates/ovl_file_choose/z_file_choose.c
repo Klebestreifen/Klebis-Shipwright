@@ -17,6 +17,7 @@
 #include "soh_assets.h"
 #include "soh/Enhancements/boss-rush/BossRush.h"
 #include "soh/Enhancements/speedrun/Speedrun.h"
+#include "soh/Network/Archipelago/ArchipelagoFileSelect.h"
 #include "soh/Enhancements/FileSelectEnhancements.h"
 #include "soh/Enhancements/game-interactor/GameInteractor_Hooks.h"
 #include <assert.h>
@@ -29,7 +30,7 @@
 #include <libultraship/bridge/consolevariablebridge.h>
 
 #define MIN_QUEST (ResourceMgr_GameHasOriginal() ? QUEST_NORMAL : QUEST_MASTER)
-#define MAX_QUEST QUEST_SPEEDRUN_MASTER
+#define MAX_QUEST QUEST_ARCHIPELAGO
 
 // #region SOH [Enhancement] - Hide Quest Modes
 // Step from quest in the given direction (1 or -1) to the next visible quest, wrapping around at the ends
@@ -759,7 +760,12 @@ void FileChoose_StartBossRushMenu(GameState* thisx) {
 
 void FileChoose_StartSettings(GameState* thisx) {
     FileChooseContext* this = (FileChooseContext*)thisx;
-    if (!IS_SPEEDRUN) {
+    if (this->questType[this->buttonIndex] == QUEST_ARCHIPELAGO) {
+        if (FileChoose_StartListMenu(this, &this->archipelagoUIAlpha, &this->archipelagoArrowOffset,
+                                     CM_SETTINGS_MENU)) {
+            Archipelago_FileSelectMenuOpened(this);
+        }
+    } else if (!IS_SPEEDRUN) {
         FileChoose_StartListMenu(this, &this->randomizerUIAlpha, &this->randomizerArrowOffset, CM_SETTINGS_MENU);
     } else if (FileChoose_StartListMenu(this, &this->speedrunUIAlpha, &this->speedrunArrowOffset, CM_SETTINGS_MENU)) {
         Speedrun_LoadPresetChoices(this);
@@ -821,7 +827,7 @@ void FileChoose_UpdateQuestMenu(GameState* thisx) {
             this->prevConfigMode = this->configMode;
             this->configMode = CM_ROTATE_TO_BOSS_RUSH_MENU;
             return;
-        } else if (IS_RANDO || IS_SPEEDRUN) {
+        } else if (IS_RANDO || IS_SPEEDRUN || this->questType[this->buttonIndex] == QUEST_ARCHIPELAGO) {
             Audio_PlaySfxGeneral(NA_SE_SY_FSEL_DECIDE_L, &gSfxDefaultPos, 4, &gSfxDefaultFreqAndVolScale,
                                  &gSfxDefaultFreqAndVolScale, &gSfxDefaultReverb);
             this->prevConfigMode = this->configMode;
@@ -889,7 +895,10 @@ void FileChoose_UpdateRandomizerMenu(GameState* thisx) {
 }
 
 void FileChoose_UpdateSettings(GameState* thisx) {
-    if (IS_SPEEDRUN) {
+    FileChooseContext* this = (FileChooseContext*)thisx;
+    if (this->questType[this->buttonIndex] == QUEST_ARCHIPELAGO) {
+        FileChoose_UpdateArchipelagoMenu(thisx);
+    } else if (IS_SPEEDRUN) {
         FileChoose_UpdateSpeedrunMenu(thisx);
     } else {
         FileChoose_UpdateRandomizerMenu(thisx);
@@ -1008,6 +1017,7 @@ void FileChoose_RotateToQuest(GameState* thisx) {
                     case QUEST_RANDOMIZER:
                     case QUEST_SPEEDRUN:
                     case QUEST_SPEEDRUN_MASTER:
+                    case QUEST_ARCHIPELAGO:
                         this->configMode = CM_START_SETTINGS_MENU;
                         break;
                     case QUEST_BOSSRUSH:
@@ -2019,9 +2029,23 @@ void FileChoose_DrawWindowContents(GameState* thisx) {
                                                                                                    : "Speedrun",
                                        130, 176, 255, 255, 255, this->logoAlpha, 1.0f, true);
                 break;
+
+            case QUEST_ARCHIPELAGO:
+                gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 255, this->logoAlpha);
+                FileChoose_DrawTextureI8(this->state.gfxCtx, gTitleTheLegendOfTextTex, 72, 8, 156, 108, 72, 8, 1024,
+                                         1024);
+                FileChoose_DrawTextureI8(this->state.gfxCtx, gTitleOcarinaOfTimeTMTextTex, 96, 8, 154, 163, 96, 8, 1024,
+                                         1024);
+                FileChoose_DrawImageRGBA32(
+                    this->state.gfxCtx, 160, 135,
+                    ResourceMgr_GameHasOriginal() ? gTitleZeldaShieldLogoTex : gTitleZeldaShieldLogoMQTex, 160, 160);
+                FileChoose_DrawImageRGBA32(this->state.gfxCtx, 182, 180, gTitleArchipelagoSubtitleTex, 128, 32);
+                break;
         }
     } else if (this->configMode == CM_BOSS_RUSH_MENU) {
         FileChoose_DrawBossRushMenuWindowContents(this);
+    } else if (this->configMode == CM_SETTINGS_MENU && this->questType[this->buttonIndex] == QUEST_ARCHIPELAGO) {
+        FileChoose_DrawArchipelagoMenuWindowContents(this);
     } else if (this->configMode == CM_SETTINGS_MENU && IS_SPEEDRUN) {
         FileChoose_DrawSpeedrunMenuWindowContents(this);
     } else if (this->configMode == CM_SETTINGS_MENU) {
@@ -2159,6 +2183,9 @@ void FileChoose_DrawWindowContents(GameState* thisx) {
                     break;
                 case QUEST_MASTER:
                     questLabelText = "MQ";
+                    break;
+                case QUEST_ARCHIPELAGO:
+                    questLabelText = "AP";
                     break;
             }
             if (!Save_GetSaveMetaInfo(i)->valid) {
@@ -3270,6 +3297,7 @@ void FileChoose_InitContext(GameState* thisx) {
     this->randomizerIndex = 0;
     this->speedrunIndex = 0;
     this->speedrunOffset = 0;
+    this->archipelagoIndex = 0;
 
     Letterbox_SetSizeTarget(0);
 

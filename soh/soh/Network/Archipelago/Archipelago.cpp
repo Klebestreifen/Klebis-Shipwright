@@ -68,6 +68,7 @@ ArchipelagoClient& ArchipelagoClient::GetInstance() {
 }
 
 bool ArchipelagoClient::StartClient() {
+    SPDLOG_INFO("[Archipelago] StartClient");
     if (apClient != nullptr) {
         apClient.reset();
     }
@@ -458,6 +459,7 @@ bool ArchipelagoClient::StartClient() {
 }
 
 bool ArchipelagoClient::StopClient() {
+    SPDLOG_INFO("[Archipelago] StopClient");
     disconnecting = true;
     return true;
 }
@@ -495,6 +497,7 @@ void ArchipelagoClient::newInitDataReceived() {
 }
 
 void ArchipelagoClient::GameLoaded() {
+    SPDLOG_INFO("[Archipelago] GameLoaded: isArchipelago={} client={}", IS_ARCHIPELAGO, apClient != nullptr);
 
     // Load textures for the archipelago items that're shown in the notifications
     static bool sArchipelagoTexturesLoaded = false;
@@ -876,6 +879,7 @@ void ArchipelagoClient::Poll() {
     }
 
     if (disconnecting) {
+        SPDLOG_INFO("[Archipelago] Disconnecting");
         apClient->reset();
         apClient = nullptr;
         ResetQueue();
@@ -1526,6 +1530,11 @@ std::string ArchipelagoClient::GetApLocationHint(RandomizerHint rh, uint8_t inde
 }
 
 extern "C" void Archipelago_InitSaveFile() {
+    SPDLOG_INFO("[Archipelago] InitSaveFile");
+    if (ArchipelagoClient::GetInstance().apClient == nullptr) {
+        SPDLOG_ERROR("[Archipelago] Cannot initialize the save file without a connection");
+        return;
+    }
     gSaveContext.ship.quest.data.archipelago.isArchipelago = 1;
 
     nlohmann::json slotData = ArchipelagoClient::GetInstance().GetSlotData();

@@ -9,6 +9,7 @@
 #include "soh/OTRGlobals.h"
 #include "soh/SaveManager.h"
 #include "soh/Enhancements/speedrun/Speedrun.h"
+#include "soh/Network/Archipelago/ArchipelagoFileSelect.h"
 #include "soh/ResourceManagerHelpers.h"
 #include <libultraship/bridge/consolevariablebridge.h>
 
@@ -265,6 +266,12 @@ void Sram_InitSave(FileChooseContext* fileChooseCtx) {
         gSaveContext.ship.quest.id = QUEST_RANDOMIZER;
 
         Randomizer_InitSaveFile();
+    } else if (currentQuest == QUEST_ARCHIPELAGO) {
+        // Archipelago files are randomizer files whose seed came from the multiworld
+        gSaveContext.ship.quest.id = QUEST_RANDOMIZER;
+
+        Randomizer_InitSaveFile();
+        Archipelago_InitSaveFile();
     } else {
         gSaveContext.ship.quest.id = currentQuest;
     }

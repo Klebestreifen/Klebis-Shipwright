@@ -63,7 +63,6 @@ class Context {
     void HintReset();
     void CreateItemOverrides();
     bool IsSeedGenerated() const;
-    bool IsArchipelagoSeed() const;
     void SetSeedGenerated(bool seedGenerated = true);
     bool IsSpoilerLoaded() const;
     void SetSpoilerLoaded(bool spoilerLoaded = true);
@@ -206,7 +205,6 @@ class Context {
     std::shared_ptr<Trials> mTrials;
     std::shared_ptr<Kaleido> mKaleido;
     bool mSeedGenerated = false;
-    bool mArchipelagoSeed = false;
     bool mSpoilerLoaded = false;
     std::string mHash;
     std::string mSeedString;

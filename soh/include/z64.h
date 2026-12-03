@@ -1612,6 +1612,9 @@ typedef struct FileChooseContext {
     uint8_t speedrunOffset;
     int16_t speedrunUIAlpha;
     uint16_t speedrunArrowOffset;
+    uint8_t archipelagoIndex;
+    int16_t archipelagoUIAlpha;
+    uint16_t archipelagoArrowOffset;
 } FileChooseContext; // size = 0x1CAE0
 
 // Macros for `EntranceInfo.field`
