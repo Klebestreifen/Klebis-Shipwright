@@ -19,9 +19,11 @@
 			],
 			"settings": {
 			  "C_Cpp.intelliSenseEngine": "disabled",
+			  // Database lives in .clangd. --compile-commands-dir overrides the
+			  // asset-header database under soh/assets and brings the missing
+			  // includes back.
 			  "clangd.arguments": [
 				"--background-index",
-				"--compile-commands-dir=${workspaceFolder}/build-cmake-debug",
 				"--header-insertion=iwyu"
 			  ],
 			  "cmake.configureOnOpen": false

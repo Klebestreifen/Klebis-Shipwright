@@ -1,0 +1,5 @@
+# The devcontainer used to pass --compile-commands-dir. That flag overrides a
+# nested CompilationDatabase, so asset headers could not opt out of the
+# packer/torch commands. Keep the database here instead.
+CompileFlags:
+  CompilationDatabase: build-cmake-debug
