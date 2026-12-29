@@ -161,6 +161,27 @@ bool MeetsGBKRequirements() {
     }
 }
 
+// Archipelago puts Ganon's boss key on the Light Arrow cutscene itself. The apworld's "lacs_*" boss key options,
+// which arrive as the boss key requirement options, therefore gate the cutscene.
+static bool MeetsLightArrowCutsceneRequirements() {
+    if (IS_ARCHIPELAGO) {
+        switch (RAND_GET_OPTION(RSK_GANONS_BOSS_KEY).Get()) {
+            case RO_GANON_BOSS_KEY_STONES:
+            case RO_GANON_BOSS_KEY_MEDALLIONS:
+            case RO_GANON_BOSS_KEY_REWARDS:
+            case RO_GANON_BOSS_KEY_DUNGEONS:
+            case RO_GANON_BOSS_KEY_TOKENS: {
+                return MeetsGBKRequirements();
+            }
+            default: {
+                break;
+            }
+        }
+    }
+
+    return CHECK_QUEST_ITEM(QUEST_MEDALLION_SPIRIT) && CHECK_QUEST_ITEM(QUEST_MEDALLION_SHADOW);
+}
+
 bool MeetsGanonsSoulRequirements() {
     u8 bonusRewardCount = 0;
     switch (RAND_GET_OPTION(RSK_GANONS_SOUL_OPTIONS).Get()) {
@@ -269,7 +290,8 @@ static RandomizerCheck randomizerQueuedCheck = RC_UNKNOWN_CHECK;
 static GetItemEntry randomizerQueuedItemEntry = GET_ITEM_NONE;
 
 void CheckTriggers() {
-    if (!(gSaveContext.inventory.dungeonItems[SCENE_GANONS_TOWER] & 1) && MeetsGBKRequirements()) {
+    // In Archipelago the boss key is never a separate reward, see MeetsLightArrowCutsceneRequirements()
+    if (!IS_ARCHIPELAGO && !(gSaveContext.inventory.dungeonItems[SCENE_GANONS_TOWER] & 1) && MeetsGBKRequirements()) {
         SPDLOG_INFO("Queuing RC: RC_GANONS_BOSS_KEY");
         randomizerQueuedChecks.push(RC_GANONS_BOSS_KEY);
     }
@@ -2329,7 +2351,7 @@ void RandomizerOnSceneInitHandler(int16_t sceneNum) {
 
         // We're always in rando here, and rando always overrides this should so we can just pass false
         if (LINK_IS_ADULT && (gEntranceTable[gSaveContext.entranceIndex].scene == SCENE_TEMPLE_OF_TIME) &&
-            CHECK_QUEST_ITEM(QUEST_MEDALLION_SPIRIT) && CHECK_QUEST_ITEM(QUEST_MEDALLION_SHADOW) &&
+            MeetsLightArrowCutsceneRequirements() &&
             !Flags_GetEventChkInf(EVENTCHKINF_RETURNED_TO_TEMPLE_OF_TIME_WITH_ALL_MEDALLIONS)) {
             Flags_SetEventChkInf(EVENTCHKINF_RETURNED_TO_TEMPLE_OF_TIME_WITH_ALL_MEDALLIONS);
         }

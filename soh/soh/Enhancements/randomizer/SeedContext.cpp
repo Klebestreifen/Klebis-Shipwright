@@ -676,13 +676,14 @@ void Context::ParseArchipelagoOptions() {
     mOptions[RSK_SCRUBS_PRICES_AFFORDABLE].Set(0);
     mOptions[RSK_SHUFFLE_BEEHIVES].Set(slotData["shuffle_beehives"]);
     mOptions[RSK_SHUFFLE_COWS].Set(slotData["shuffle_cows"]);
-    // Ship shows Malon Egg location if weird egg is shuffled even with "Skip Child Zelda" on
-    // So manually set this to off.
+    // "Skip Child Zelda" has no setting of its own, it is starting with the unshuffled letter and a woken Talon
     if (slotData["skip_child_zelda"] == 0) {
         mOptions[RSK_SHUFFLE_WEIRD_EGG].Set(slotData["shuffle_weird_egg"]);
     } else {
-        mOptions[RSK_SHUFFLE_WEIRD_EGG].Set(RO_GENERIC_NO);
+        mOptions[RSK_STARTING_ZELDAS_LETTER].Set(RO_GENERIC_ON);
+        mOptions[RSK_SHUFFLE_WEIRD_EGG].Set(RO_WEIRD_EGG_SKIP_TALON);
     }
+    mOptions[RSK_STARTING_SCARECROWS_SONG].Set(slotData["skip_scarecrows_song"]);
     mOptions[RSK_SHUFFLE_GERUDO_MEMBERSHIP_CARD].Set(slotData["shuffle_gerudo_membership_card"]);
     mOptions[RSK_SHUFFLE_POTS].Set(slotData["shuffle_pots"]);
     mOptions[RSK_SHUFFLE_CRATES].Set(slotData["shuffle_crates"]);

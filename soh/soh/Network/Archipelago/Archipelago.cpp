@@ -1558,6 +1558,29 @@ extern "C" void Archipelago_InitSaveFile() {
     SohUtils::CopyStringToCharArray(gSaveContext.ship.quest.data.archipelago.roomPass, client.password,
                                     ARRAY_COUNT(gSaveContext.ship.quest.data.archipelago.roomPass));
 
+    // The apworld options below are no randomizer settings anymore, so they only exist as save flags
+    if (slotData["kakariko_gate"] == 1) {
+        Flags_SetInfTable(INFTABLE_SHOWED_ZELDAS_LETTER_TO_GATE_GUARD);
+    }
+
+    if (slotData["complete_mask_quest"] != 0) {
+        Flags_SetInfTable(INFTABLE_GATE_GUARD_PUT_ON_KEATON_MASK);
+        Flags_SetEventChkInf(EVENTCHKINF_PAID_BACK_BUNNY_HOOD_FEE);
+
+        for (int inf = RAND_INF_CHILD_TRADES_HAS_MASK_KEATON; inf <= RAND_INF_CHILD_TRADES_HAS_MASK_TRUTH; inf++) {
+            Flags_SetRandomizerInf(static_cast<RandomizerInf>(inf));
+        }
+        if (INV_CONTENT(ITEM_TRADE_CHILD) == ITEM_NONE) {
+            INV_CONTENT(ITEM_TRADE_CHILD) = ITEM_MASK_KEATON;
+        }
+
+        Flags_SetItemGetInf(ITEMGETINF_38); // Sold Keaton Mask
+        Flags_SetItemGetInf(ITEMGETINF_39); // Sold Skull Mask
+        Flags_SetItemGetInf(ITEMGETINF_3A); // Sold Spooky Mask
+        Flags_SetItemGetInf(ITEMGETINF_3B); // Bunny Hood related
+        Flags_SetItemGetInf(ITEMGETINF_3F); // Obtained Mask of Truth
+    }
+
     for (uint32_t i = 0; i < scoutedItems.size(); i++) {
         RandomizerCheck rc = Rando::StaticData::locationNameToEnum[scoutedItems[i].locationName];
 
