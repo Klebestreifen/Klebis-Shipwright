@@ -23,6 +23,7 @@
 #include "soh/Network/Archipelago/ArchipelagoSettingsWindow.h"
 #include "soh/Network/Archipelago/ArchipelagoConsoleWindow.h"
 #include "soh/Network/Archipelago/ArchipelagoHintWindow.h"
+#include "soh/Network/Archipelago/ArchipelagoStatusWindow.h"
 #include "soh/Enhancements/mod_menu.h"
 #include "soh/Network/Anchor/Anchor.h"
 #include "soh/Enhancements/audio/AudioEditor.h"
@@ -113,6 +114,7 @@ std::shared_ptr<PlandomizerWindow> mPlandomizerWindow;
 std::shared_ptr<ArchipelagoSettingsWindow> mArchipelagoSettingsWindow;
 std::shared_ptr<ArchipelagoConsoleWindow> mArchipelagoConsoleWindow;
 std::shared_ptr<ArchipelagoHintWindow> mArchipelagoHintWindow;
+std::shared_ptr<ArchipelagoStatusWindow> mArchipelagoStatusWindow;
 std::shared_ptr<SohModalWindow> mModalWindow;
 std::shared_ptr<Notification::Window> mNotificationWindow;
 std::shared_ptr<TimeDisplayWindow> mTimeDisplayWindow;
@@ -157,6 +159,7 @@ std::vector<std::shared_ptr<Ship::GuiWindow>> GetAllGuiWindows() {
         mPlandomizerWindow,
         mModalWindow,
         mNotificationWindow,
+        mArchipelagoStatusWindow,
         mTimeDisplayWindow,
         mAnchorRoomWindow,
         // Registered outside SohGui.
@@ -278,6 +281,10 @@ void SetupGuiElements() {
     mArchipelagoHintWindow = std::make_shared<ArchipelagoHintWindow>(CVAR_WINDOW("ArchipelagoHintWindow"),
                                                                      "Archipelago Hints", ImVec2(300, 200));
     gui->AddGuiWindow(mArchipelagoHintWindow);
+    mArchipelagoStatusWindow =
+        std::make_shared<ArchipelagoStatusWindow>(CVAR_WINDOW("ArchipelagoStatus"), "Archipelago Status");
+    gui->AddGuiWindow(mArchipelagoStatusWindow);
+    mArchipelagoStatusWindow->Show();
     mNotificationWindow = std::make_shared<Notification::Window>(CVAR_WINDOW("Notifications"), "Notifications Window");
     gui->AddGuiWindow(mNotificationWindow);
     mNotificationWindow->Show();
@@ -323,6 +330,7 @@ void Destroy() {
     mArchipelagoSettingsWindow = nullptr;
     mArchipelagoConsoleWindow = nullptr;
     mArchipelagoHintWindow = nullptr;
+    mArchipelagoStatusWindow = nullptr;
     mTimeDisplayWindow = nullptr;
     mAnchorRoomWindow = nullptr;
 }

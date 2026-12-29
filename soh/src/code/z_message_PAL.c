@@ -4625,6 +4625,7 @@ void Message_Update(PlayState* play) {
             if (msgCtx->stateTimer != 0) {
                 break;
             }
+            GameInteractor_ExecuteOnDialogClose();
             if ((msgCtx->textId >= 0xC2 && msgCtx->textId < 0xC7) ||
                 (msgCtx->textId >= 0xFA && msgCtx->textId < 0xFE)) {
                 gSaveContext.healthAccumulator = MAX_HEALTH; // Refill 20 hearts

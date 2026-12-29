@@ -3,6 +3,16 @@
 
 #include <unordered_map>
 
+// Values of the ConnectionStatus CVar the client keeps up to date
+enum ArchipelagoConnectionStatus {
+    ACS_NOT_CONNECTED = 0,
+    ACS_CONNECTING = 1,
+    ACS_CONNECTION_ERROR = 2,
+    ACS_SLOT_CONNECTED = 3,
+    ACS_LOADING_DATA = 4,
+    ACS_DATA_LOADED = 5,
+};
+
 namespace AP_Text {
 enum class TextColor : char {
     COLOR_DEFAULT = 0,

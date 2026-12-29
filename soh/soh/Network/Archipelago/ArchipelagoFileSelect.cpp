@@ -1,8 +1,12 @@
 #include "ArchipelagoFileSelect.h"
 #include "Archipelago.h"
 #include "soh/Enhancements/FileSelectEnhancements.h"
+#include "soh/Enhancements/game-interactor/GameInteractor.h"
 #include "soh/OTRGlobals.h"
 #include "soh/Enhancements/randomizer/SeedContext.h"
+#include "soh/SaveManager.h"
+#include "soh/ShipInit.hpp"
+#include "soh/frame_interpolation.h"
 #include "soh/SohGui/SohGui.hpp"
 #include "soh/cvar_prefixes.h"
 
@@ -13,6 +17,7 @@
 extern "C" {
 #include "z64.h"
 #include "functions.h"
+#include "macros.h"
 #include "src/overlays/gamestates/ovl_file_choose/file_choose.h"
 
 void FileChoose_UpdateStickDirectionPromptAnim(GameState* thisx);
@@ -22,16 +27,6 @@ enum ArchipelagoMenuEntry {
     AMENU_START,
     AMENU_CHANGE_CONNECTION_INFO,
     AMENU_COUNT,
-};
-
-// Values of the ConnectionStatus CVar the client keeps up to date
-enum ArchipelagoConnectionStatus {
-    ACS_NOT_CONNECTED = 0,
-    ACS_CONNECTING = 1,
-    ACS_CONNECTION_ERROR = 2,
-    ACS_SLOT_CONNECTED = 3,
-    ACS_LOADING_DATA = 4,
-    ACS_DATA_LOADED = 5,
 };
 
 // True from pressing "Start Archipelago" until the new file's name entry opens or the attempt fails.
@@ -190,3 +185,66 @@ extern "C" void FileChoose_DrawArchipelagoMenuWindowContents(FileChooseContext* 
     FileChoose_DrawListCursorArrow(fileChooseContext, textAlpha, 62, 85 + 16 * fileChooseContext->archipelagoIndex,
                                    false);
 }
+
+// Connection status in the info window of a selected Archipelago file
+static void DrawFileConnectionStatus(FileChooseContext* fileChooseContext, s32 fileIndex, u32 textAlpha) {
+    const SaveFileMetaInfo* meta = Save_GetSaveMetaInfo(fileIndex);
+    const bool connectedToThisFile = ArchipelagoClient::GetInstance().slotMatch(meta->slotName, meta->archiRoomSeed);
+    GraphicsContext* gfxCtx = fileChooseContext->state.gfxCtx;
+
+    // The "More Info" item grid fills the info window, leaving only the space right of the Quit button
+    const bool moreInfo = CVarGetInteger(CVAR_ENHANCEMENT("FileSelect.MoreInfo"), 0);
+    const int x = moreInfo ? 130 : 58;
+    const int y = moreInfo ? 184 : 133;
+    const char* hint = moreInfo ? "Start to connect to this slot" : "Start to automatically connect to this slot";
+
+    OPEN_DISPS(gfxCtx);
+
+    gDPPipeSync(POLY_OPA_DISP++);
+    gDPSetCombineMode(POLY_OPA_DISP++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
+
+    int statusX = x + 3 + Interface_DrawTextLine(gfxCtx, (char*)"Status:", x, y, 200, 200, 200, textAlpha, 0.8f, true);
+    switch (GetConnectionStatus()) {
+        case ACS_NOT_CONNECTED:
+            Interface_DrawTextLine(gfxCtx, (char*)"Not Connected", statusX, y, 255, 120, 120, textAlpha, 0.8f, true);
+            break;
+        case ACS_SLOT_CONNECTED:
+        case ACS_DATA_LOADED:
+            if (connectedToThisFile) {
+                Interface_DrawTextLine(gfxCtx, (char*)"Connected", statusX, y, 120, 255, 120, textAlpha, 0.8f, true);
+            } else {
+                Interface_DrawTextLine(gfxCtx, (char*)"Connected to a different slot", statusX, y, 255, 255, 120,
+                                       textAlpha, 0.8f, true);
+            }
+            break;
+        default:
+            Interface_DrawTextLine(gfxCtx, (char*)"Connecting...", statusX, y, 185, 185, 185, textAlpha, 0.8f, true);
+            break;
+    }
+
+    if (!connectedToThisFile) {
+        Interface_DrawTextLine(gfxCtx, (char*)hint, x, y + 11, 200, 200, 200, textAlpha, 0.8f, true);
+    }
+
+    gDPPipeSync(POLY_OPA_DISP++);
+    // Back to the combine mode the quest items drawn after this rely on
+    gDPSetCombineLERP(POLY_OPA_DISP++, PRIMITIVE, ENVIRONMENT, TEXEL0, ENVIRONMENT, TEXEL0, 0, PRIMITIVE, 0, PRIMITIVE,
+                      ENVIRONMENT, TEXEL0, ENVIRONMENT, TEXEL0, 0, PRIMITIVE, 0);
+
+    CLOSE_DISPS(gfxCtx);
+}
+
+static void RegisterArchipelagoFileSelect() {
+    COND_VB_SHOULD(VB_FILE_SELECT_DRAW_QUEST_ITEMS, true, {
+        FileChooseContext* fileChooseContext = va_arg(args, FileChooseContext*);
+        s32 fileIndex = va_arg(args, s32);
+        u32 textAlpha = va_arg(args, u32);
+
+        if (fileChooseContext->menuMode == FS_MENU_MODE_SELECT && fileIndex == fileChooseContext->selectedFileIndex &&
+            Save_GetSaveMetaInfo(fileIndex)->archiSave) {
+            DrawFileConnectionStatus(fileChooseContext, fileIndex, textAlpha);
+        }
+    });
+}
+
+static RegisterShipInitFunc initFunc(RegisterArchipelagoFileSelect);
