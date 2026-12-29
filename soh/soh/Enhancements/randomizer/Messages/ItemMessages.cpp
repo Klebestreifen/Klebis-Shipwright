@@ -17,6 +17,7 @@
 #include "soh/ShipInit.hpp"
 #include <soh/ResourceManagerHelpers.h>
 #include "soh/Enhancements/randomizer/hook_handlers.h"
+#include "soh/Network/Archipelago/Archipelago.h"
 
 extern "C" {
 #include "variables.h"
@@ -209,10 +210,8 @@ void BuildArchipelagoItemMessage(int16_t randomizerGet, uint32_t randomizerCheck
     }
 
     msg.Replace("[[apcolor]]", itemColor);
-    msg.Replace("[[apitem]]",
-                std::string(gSaveContext.ship.quest.data.archipelago.locations[randomizerCheck].itemName));
-    msg.Replace("[[applayer]]",
-                std::string(gSaveContext.ship.quest.data.archipelago.locations[randomizerCheck].playerName));
+    msg.Replace("[[apitem]]", std::string(ArchipelagoClient::GetInstance().locationData[randomizerCheck].itemName));
+    msg.Replace("[[applayer]]", std::string(ArchipelagoClient::GetInstance().locationData[randomizerCheck].playerName));
     msg.AutoFormat();
 }
 

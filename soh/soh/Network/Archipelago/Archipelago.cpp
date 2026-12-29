@@ -955,11 +955,11 @@ void ArchipelagoClient::OpenLocalHint(RandomizerCheck sohCheckId) {
     }
 
     // If there is no item on this check for some reason
-    if (std::string_view(gSaveContext.ship.quest.data.archipelago.locations[sohCheckId].itemName).empty()) {
+    if (std::string_view(locationData[sohCheckId].itemName).empty()) {
         return;
     }
 
-    const u32 itemFlags = gSaveContext.ship.quest.data.archipelago.locations[sohCheckId].itemFlags;
+    const u32 itemFlags = locationData[sohCheckId].itemFlags;
     if (itemFlags == APClient::FLAG_NONE && CVarGetInteger(CVAR_REMOTE_ARCHIPELAGO("FillerHints"), 1) < 2) {
         return;
     }
@@ -1376,11 +1376,10 @@ void ArchipelagoClient::OnItemGiven(uint32_t rc, GetItemEntry gi, uint8_t isGiSk
                     break;
             }
 
-            Notification::Emit(
-                { .itemIcon = itemIcon,
-                  .prefix = std::string(gSaveContext.ship.quest.data.archipelago.locations[rc].itemName),
-                  .message = " for ",
-                  .suffix = std::string(gSaveContext.ship.quest.data.archipelago.locations[rc].playerName) });
+            Notification::Emit({ .itemIcon = itemIcon,
+                                 .prefix = std::string(locationData[rc].itemName),
+                                 .message = " for ",
+                                 .suffix = std::string(locationData[rc].playerName) });
         }
     }
 }
@@ -1486,14 +1485,14 @@ std::string ArchipelagoClient::GetApItemName(int64_t ApItemId) {
 }
 
 std::string ArchipelagoClient::GetApItemHint(RandomizerCheck rc, RandomizerGet rg) {
-    std::string player_name = gSaveContext.ship.quest.data.archipelago.locations[rc].playerName;
+    std::string player_name = locationData[rc].playerName;
     std::string item_hint = "Unknown Item";
 
     const auto ctx = Rando::Context::GetInstance();
     if (ctx->GetOption(RSK_HINT_CLARITY).Is(RO_HINT_CLARITY_CLEAR) || Rando::StaticData::GetLocation(rc)->IsShop()) {
-        item_hint = gSaveContext.ship.quest.data.archipelago.locations[rc].itemName;
+        item_hint = locationData[rc].itemName;
     } else if (ctx->GetOption(RSK_HINT_CLARITY).Is(RO_HINT_CLARITY_AMBIGUOUS)) {
-        item_hint = gSaveContext.ship.quest.data.archipelago.locations[rc].hintName;
+        item_hint = locationData[rc].hintName;
     } else {
         switch (rg) {
             case RandomizerGet::RG_ARCHIPELAGO_ITEM_JUNK:
@@ -1562,16 +1561,16 @@ extern "C" void Archipelago_InitSaveFile() {
     for (uint32_t i = 0; i < scoutedItems.size(); i++) {
         RandomizerCheck rc = Rando::StaticData::locationNameToEnum[scoutedItems[i].locationName];
 
-        gSaveContext.ship.quest.data.archipelago.locations[rc].itemFlags = scoutedItems[i].flags;
-        SohUtils::CopyStringToCharArray(gSaveContext.ship.quest.data.archipelago.locations[rc].itemName,
+        client.locationData[rc].itemFlags = scoutedItems[i].flags;
+        SohUtils::CopyStringToCharArray(client.locationData[rc].itemName,
                                         ArchipelagoClient::SanitizeName(scoutedItems[i].itemName),
-                                        ARRAY_COUNT(gSaveContext.ship.quest.data.archipelago.locations[rc].itemName));
-        SohUtils::CopyStringToCharArray(gSaveContext.ship.quest.data.archipelago.locations[rc].hintName,
+                                        ARRAY_COUNT(client.locationData[rc].itemName));
+        SohUtils::CopyStringToCharArray(client.locationData[rc].hintName,
                                         ArchipelagoClient::SanitizeName(scoutedItems[i].hintName),
-                                        ARRAY_COUNT(gSaveContext.ship.quest.data.archipelago.locations[rc].hintName));
-        SohUtils::CopyStringToCharArray(gSaveContext.ship.quest.data.archipelago.locations[rc].playerName,
+                                        ARRAY_COUNT(client.locationData[rc].hintName));
+        SohUtils::CopyStringToCharArray(client.locationData[rc].playerName,
                                         ArchipelagoClient::SanitizeName(scoutedItems[i].playerName),
-                                        ARRAY_COUNT(gSaveContext.ship.quest.data.archipelago.locations[rc].playerName));
+                                        ARRAY_COUNT(client.locationData[rc].playerName));
     }
 }
 
@@ -1613,22 +1612,18 @@ void LoadArchipelagoData() {
     SaveManager::Instance->LoadCharArray("roomPass", gSaveContext.ship.quest.data.archipelago.roomPass,
                                          ARRAY_COUNT(gSaveContext.ship.quest.data.archipelago.roomPass));
 
-    SaveManager::Instance->LoadArray(
-        "locations", ARRAY_COUNT(gSaveContext.ship.quest.data.archipelago.locations), [](size_t i) {
-            SaveManager::Instance->LoadStruct("", [&i]() {
-                SaveManager::Instance->LoadData("itemFlags",
-                                                gSaveContext.ship.quest.data.archipelago.locations[i].itemFlags);
-                SaveManager::Instance->LoadCharArray(
-                    "itemName", gSaveContext.ship.quest.data.archipelago.locations[i].itemName,
-                    ARRAY_COUNT(gSaveContext.ship.quest.data.archipelago.locations[i].itemName));
-                SaveManager::Instance->LoadCharArray(
-                    "hintName", gSaveContext.ship.quest.data.archipelago.locations[i].hintName,
-                    ARRAY_COUNT(gSaveContext.ship.quest.data.archipelago.locations[i].hintName));
-                SaveManager::Instance->LoadCharArray(
-                    "playerName", gSaveContext.ship.quest.data.archipelago.locations[i].playerName,
-                    ARRAY_COUNT(gSaveContext.ship.quest.data.archipelago.locations[i].playerName));
-            });
+    auto& locationData = ArchipelagoClient::GetInstance().locationData;
+    SaveManager::Instance->LoadArray("locations", locationData.size(), [&](size_t i) {
+        SaveManager::Instance->LoadStruct("", [&]() {
+            SaveManager::Instance->LoadData("itemFlags", locationData[i].itemFlags);
+            SaveManager::Instance->LoadCharArray("itemName", locationData[i].itemName,
+                                                 ARRAY_COUNT(locationData[i].itemName));
+            SaveManager::Instance->LoadCharArray("hintName", locationData[i].hintName,
+                                                 ARRAY_COUNT(locationData[i].hintName));
+            SaveManager::Instance->LoadCharArray("playerName", locationData[i].playerName,
+                                                 ARRAY_COUNT(locationData[i].playerName));
         });
+    });
 
     SaveManager::Instance->LoadArray("hints", RH_MAX, [&](size_t hintKey) {
         nlohmann::json json;
@@ -1658,19 +1653,15 @@ void SaveArchipelagoData(const SaveContext& saveContext, int sectionID, bool ful
     SaveManager::Instance->SaveData("archiUri", saveContext.ship.quest.data.archipelago.archiUri);
     SaveManager::Instance->SaveData("roomPass", saveContext.ship.quest.data.archipelago.roomPass);
 
-    SaveManager::Instance->SaveArray(
-        "locations", ARRAY_COUNT(saveContext.ship.quest.data.archipelago.locations), [&](size_t i) {
-            SaveManager::Instance->SaveStruct("", [&]() {
-                SaveManager::Instance->SaveData("itemFlags",
-                                                saveContext.ship.quest.data.archipelago.locations[i].itemFlags);
-                SaveManager::Instance->SaveData("itemName",
-                                                saveContext.ship.quest.data.archipelago.locations[i].itemName);
-                SaveManager::Instance->SaveData("hintName",
-                                                saveContext.ship.quest.data.archipelago.locations[i].hintName);
-                SaveManager::Instance->SaveData("playerName",
-                                                saveContext.ship.quest.data.archipelago.locations[i].playerName);
-            });
+    const auto& locationData = ArchipelagoClient::GetInstance().locationData;
+    SaveManager::Instance->SaveArray("locations", locationData.size(), [&](size_t i) {
+        SaveManager::Instance->SaveStruct("", [&]() {
+            SaveManager::Instance->SaveData("itemFlags", locationData[i].itemFlags);
+            SaveManager::Instance->SaveData("itemName", locationData[i].itemName);
+            SaveManager::Instance->SaveData("hintName", locationData[i].hintName);
+            SaveManager::Instance->SaveData("playerName", locationData[i].playerName);
         });
+    });
 
     SaveManager::Instance->SaveArray("hints", RH_MAX, [&](size_t hintKey) {
         const std::vector<ArchipelagoClient::ApForeignHint>& hints =
@@ -1705,15 +1696,7 @@ void InitArchipelagoData(bool isDebug) {
     SohUtils::CopyStringToCharArray(gSaveContext.ship.quest.data.archipelago.roomPass, "",
                                     ARRAY_COUNT(gSaveContext.ship.quest.data.archipelago.roomPass));
 
-    for (uint32_t i = 0; i < ARRAY_COUNT(gSaveContext.ship.quest.data.archipelago.locations); i++) {
-        gSaveContext.ship.quest.data.archipelago.locations[i].itemFlags = 0;
-        SohUtils::CopyStringToCharArray(gSaveContext.ship.quest.data.archipelago.locations[i].itemName, "",
-                                        ARRAY_COUNT(gSaveContext.ship.quest.data.archipelago.locations[i].itemName));
-        SohUtils::CopyStringToCharArray(gSaveContext.ship.quest.data.archipelago.locations[i].hintName, "",
-                                        ARRAY_COUNT(gSaveContext.ship.quest.data.archipelago.locations[i].hintName));
-        SohUtils::CopyStringToCharArray(gSaveContext.ship.quest.data.archipelago.locations[i].playerName, "",
-                                        ARRAY_COUNT(gSaveContext.ship.quest.data.archipelago.locations[i].playerName));
-    }
+    ArchipelagoClient::GetInstance().locationData.fill({});
 }
 
 void RegisterArchipelago() {

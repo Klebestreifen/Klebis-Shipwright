@@ -258,13 +258,6 @@ typedef struct ShipBossRushSaveContextData {
     u8 options[BR_OPTIONS_MAX];
 } ShipBossRushSaveContextData;
 
-typedef struct ArchipelagoLocationData {
-    u32 itemFlags;
-    char itemName[50];
-    char hintName[50];
-    char playerName[17];
-} ArchipelagoLocationData;
-
 typedef struct ShipArchipelagoSaveContextData {
     u8 isArchipelago;
     u32 lastReceivedItemIndex;
@@ -272,7 +265,6 @@ typedef struct ShipArchipelagoSaveContextData {
     char slotName[17];
     char archiUri[50];
     char roomPass[50];
-    ArchipelagoLocationData locations[RC_MAX];
 } ShipArchipelagoSaveContextData;
 
 typedef struct ShipQuestSpecificSaveContextData {

@@ -2,6 +2,7 @@
 #ifdef __cplusplus
 #include "soh/Enhancements/randomizer/randomizerTypes.h"
 #include "soh/Enhancements/randomizer/static_data.h"
+#include <array>
 #include <vector>
 #include <nlohmann/json.hpp>
 #include <queue>
@@ -33,6 +34,14 @@ class ArchipelagoClient {
         int playerNumber;
         unsigned int flags;
         uint64_t index;
+    };
+
+    // What the scouts returned for a check, stored in the "archipelago" save section
+    struct ApLocationData {
+        uint32_t itemFlags;
+        char itemName[50];
+        char hintName[50];
+        char playerName[17];
     };
 
     struct ApForeignHint {
@@ -128,6 +137,8 @@ class ArchipelagoClient {
     int retries;
     std::string uri;
     std::string password;
+    // Belongs to the loaded save. Kept out of SaveContext because that gets copied on every save.
+    std::array<ApLocationData, RC_MAX> locationData = {};
     std::unordered_map<RandomizerHint, std::vector<ApForeignHint>> foreignHints;
     std::unordered_map<std::string, std::unordered_map<std::string, std::vector<std::string>>> item_groups;
     std::unordered_map<std::string, std::unordered_map<std::string, std::vector<std::string>>> location_groups;
