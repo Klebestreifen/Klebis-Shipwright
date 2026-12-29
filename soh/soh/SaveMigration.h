@@ -16,7 +16,8 @@
 //   2. Write an `Apply(saveBlock)` function that rewrites the JSON in place.
 //   3. Append the step to `kSteps`. Steps run in order; the framework stamps the current build version afterwards.
 //
-// Steps must only ever transform *from* an older layout *to* the current one. Saves from unknown or newer versions
+// Steps must only ever transform *from* an older layout *to* the current one. Saves from older builds with a
+// compatible layout (entries only appended since) are reported as UpToDate. Saves from unknown or newer versions
 // are reported as Unsupported and left untouched.
 namespace SaveMigration {
 
@@ -33,7 +34,7 @@ struct Version {
 Version CurrentVersion();
 
 enum class Outcome {
-    UpToDate,    // Save already matches the running build, nothing changed.
+    UpToDate,    // Save layout is readable by the running build, nothing changed.
     Migrated,    // Save was rewritten and should be written back to disk.
     Unsupported, // Save comes from a version this build cannot migrate; save left untouched.
 };
@@ -45,7 +46,7 @@ struct Result {
     std::vector<std::string> steps; // Names of the migration steps that were applied.
 };
 
-// Migrates a randomizer save block in place. Non-randomizer saves are reported as UpToDate.
+// Migrates a randomizer or Archipelago save block in place. Other saves are reported as UpToDate.
 Result Migrate(nlohmann::json& saveBlock);
 
 } // namespace SaveMigration

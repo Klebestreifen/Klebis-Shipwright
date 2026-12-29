@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <functional>
+#include <tuple>
 #include <vector>
 
 #include <spdlog/spdlog.h>
@@ -146,10 +147,12 @@ const IndexRemap kDeweySettingsRemap = {
     RSK_MAX,
 };
 
+// The target is the 10.0.0 layout, which ended before the appended RC_ARCHIPELAGO_RECEIVED_ITEM. SaveManager
+// default-fills the missing tail.
 const IndexRemap kDeweyCheckRemap = {
     Concat({ RC_FISHERMANS_HAT },
            Range(RC_FIRE_TEMPLE_NEAR_BOSS_GORON, RC_FIRE_TEMPLE_MQ_LIZALFOS_MAZE_SIDE_ROOM_GORON)),
-    RC_MAX,
+    RC_ARCHIPELAGO_RECEIVED_ITEM,
 };
 
 const IndexRemap kDeweyInfRemap = {
@@ -236,6 +239,14 @@ bool IsMigratableSource(const Version& from) {
     return from.major == 9 && from.minor == 3;
 }
 
+// Since 10.0.0 the indexed enums only gained entries at the end, which SaveManager default-fills on load, so those
+// saves load as they are. Narrow this once a release needs a step for them.
+bool IsLayoutCompatible(const Version& from) {
+    const Version current = CurrentVersion();
+    return from.major == 10 &&
+           std::tie(from.major, from.minor, from.patch) <= std::tie(current.major, current.minor, current.patch);
+}
+
 Version ReadVersion(const nlohmann::json& stats) {
     return Version{ stats.value("buildVersionMajor", 0), stats.value("buildVersionMinor", 0),
                     stats.value("buildVersionPatch", 0) };
@@ -254,7 +265,8 @@ Version CurrentVersion() {
 Result Migrate(nlohmann::json& saveBlock) {
     Result result;
 
-    if (saveBlock.value("fileType", (int)FILE_TYPE_SAVE_VANILLA) != FILE_TYPE_SAVE_RANDO) {
+    const int fileType = saveBlock.value("fileType", (int)FILE_TYPE_SAVE_VANILLA);
+    if (fileType != FILE_TYPE_SAVE_RANDO && fileType != FILE_TYPE_SAVE_ARCHI) {
         return result;
     }
     nlohmann::json* stats = GetSectionData(saveBlock, "sohStats");
@@ -265,7 +277,7 @@ Result Migrate(nlohmann::json& saveBlock) {
     result.from = ReadVersion(*stats);
     result.fromName = stats->value("buildVersion", result.from.ToString());
 
-    if (result.from == CurrentVersion()) {
+    if (result.from == CurrentVersion() || IsLayoutCompatible(result.from)) {
         return result;
     }
     if (!IsMigratableSource(result.from)) {
