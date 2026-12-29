@@ -263,7 +263,7 @@ jobs:
       env:
         VCPKG_ROOT: ${{ github.workspace }}/vcpkg
       run: |
-        cmake --build build-windows --config Release --parallel 10
+        cmake --build build-windows --config Release --parallel 10 -- -k 0
 
     - name: Package SoH
       working-directory: build-windows
