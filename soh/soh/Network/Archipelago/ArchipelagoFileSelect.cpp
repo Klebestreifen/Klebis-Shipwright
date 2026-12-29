@@ -188,8 +188,8 @@ extern "C" void FileChoose_DrawArchipelagoMenuWindowContents(FileChooseContext* 
 
 // Connection status in the info window of a selected Archipelago file
 static void DrawFileConnectionStatus(FileChooseContext* fileChooseContext, s32 fileIndex, u32 textAlpha) {
-    const SaveFileMetaInfo* meta = Save_GetSaveMetaInfo(fileIndex);
-    const bool connectedToThisFile = ArchipelagoClient::GetInstance().slotMatch(meta->slotName, meta->archiRoomSeed);
+    const SaveFileMetaInfo& meta = SaveManager::Instance->fileMetaInfo[fileIndex];
+    const bool connectedToThisFile = ArchipelagoClient::GetInstance().slotMatch(meta.slotName, meta.archiRoomSeed);
     GraphicsContext* gfxCtx = fileChooseContext->state.gfxCtx;
 
     // The "More Info" item grid fills the info window, leaving only the space right of the Quit button
@@ -241,7 +241,7 @@ static void RegisterArchipelagoFileSelect() {
         u32 textAlpha = va_arg(args, u32);
 
         if (fileChooseContext->menuMode == FS_MENU_MODE_SELECT && fileIndex == fileChooseContext->selectedFileIndex &&
-            Save_GetSaveMetaInfo(fileIndex)->archiSave) {
+            SaveManager::Instance->fileMetaInfo[fileIndex].archiSave) {
             DrawFileConnectionStatus(fileChooseContext, fileIndex, textAlpha);
         }
     });
