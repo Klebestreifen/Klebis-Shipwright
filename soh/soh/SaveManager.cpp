@@ -677,10 +677,9 @@ void SaveManager::StartupCheckAndInitMeta(int fileNum) {
             // migrate are moved out of the way.
             SaveMigration::Result migration = SaveMigration::Migrate(metaSaveBlock);
             if (migration.outcome != SaveMigration::Outcome::UpToDate) {
-                std::string backupFileName =
-                    Ship::Context::GetPathRelativeToAppDirectory("Save") +
-                    ("/file" + std::to_string(fileNum + 1) + "-" + migration.from.ToString() + "-" +
-                     std::to_string(GetUnixTimestamp()) + ".bak");
+                std::string backupFileName = Ship::Context::GetPathRelativeToAppDirectory("Save") +
+                                             ("/file" + std::to_string(fileNum + 1) + "-" + migration.from.ToString() +
+                                              "-" + std::to_string(GetUnixTimestamp()) + ".bak");
                 std::string currentVersion = std::string((const char*)gBuildVersion);
 
                 if (migration.outcome == SaveMigration::Outcome::Migrated) {
@@ -698,8 +697,7 @@ void SaveManager::StartupCheckAndInitMeta(int fileNum) {
                                           "The file in slot " + std::to_string(fileNum + 1) +
                                               " was created by Ship of Harkinian " + migration.fromName +
                                               " and has been migrated to KShip " + currentVersion +
-                                              ".\nA backup of the original file was written to\n    " +
-                                              backupFileName);
+                                              ".\nA backup of the original file was written to\n    " + backupFileName);
                 } else {
 #if defined(__SWITCH__) || defined(__WIIU__)
                     copy_file(fileName.c_str(), backupFileName.c_str());
@@ -712,7 +710,8 @@ void SaveManager::StartupCheckAndInitMeta(int fileNum) {
                                               migration.fromName + ", which KShip " + currentVersion +
                                               " cannot migrate.\nNon-migratable rando saves are unsupported, and "
                                               "the file has been renamed to\n    " +
-                                              backupFileName + "\nIf this was not in error, the file should be deleted.");
+                                              backupFileName +
+                                              "\nIf this was not in error, the file should be deleted.");
                     return;
                 }
             }
