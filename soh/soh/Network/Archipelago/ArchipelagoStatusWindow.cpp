@@ -13,6 +13,7 @@ extern "C" {
 #include "z64.h"
 #include "macros.h"
 #include "variables.h"
+extern PlayState* gPlayState;
 }
 
 static constexpr float kFullyVisibleSeconds = 10.0f;
