@@ -462,6 +462,9 @@ void Context::ParseSpoiler(const char* spoilerFileName) {
 }
 
 void Context::ParseArchipelago() {
+    // A file played earlier in this session leaves its check statuses behind. The new file would save them as its
+    // own and report them to the multiworld.
+    ClearItemLocations();
     mSeedGenerated = false;
     mSpoilerLoaded = false;
     mEntranceShuffler->UnshuffleAllEntrances();
