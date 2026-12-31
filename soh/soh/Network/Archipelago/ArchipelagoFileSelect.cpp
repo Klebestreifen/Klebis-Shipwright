@@ -182,8 +182,8 @@ extern "C" void FileChoose_DrawArchipelagoMenuWindowContents(FileChooseContext* 
             break;
     }
 
-    FileChoose_DrawListCursorArrow(fileChooseContext, textAlpha, 62, 85 + 16 * fileChooseContext->archipelagoIndex,
-                                   false);
+    FileChoose_DrawListCursorArrow(fileChooseContext, textAlpha, 62,
+                                   static_cast<f32>(85 + 16 * fileChooseContext->archipelagoIndex), false);
 }
 
 // Connection status in the info window of a selected Archipelago file
